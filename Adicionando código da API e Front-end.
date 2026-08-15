@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platafofrom <!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma Solidária MZN</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background-color: #f4f4f9; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .total { font-size: 32px; color: #2e7d32; font-weight: bold; margin: 15px 0; }
+        input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; }
+        button { background: #2e7d32; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; width: 95%; }
+        button:hover { background: #1b5e20; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Fundo Diário Acumulado</h2>
+        <div class="total" id="valorTotal">0.00 MZN</div>
+        <p>Ajudando Moçambique com apenas 1 MZN diário!</p>
+        
+        <hr>
+
+        <h3>Participar Hoje</h3>
+        <input type="text" id="telefone" placeholder="Ex: +258841234567">
+        <button onclick="fazerDeposito()">Depositar 1 MZN via M-Pesa</button>
+
+        <p id="mensagem" style="margin-top: 15px;"></p>
+    </div>
+
+    <script>
+        // Substitua pelo seu endereço de API gerado na nuvem (ex: https://plataforma-api.onrender.com/api)
+        const API_URL = "https://SEU-SERVICO-NO-RENDER.onrender.com/api";
+
+        async function carregarAcumulado() {
+            try {
+                const res = await fetch(`${API_URL}/acumulado`);
+                const data = await res.json();
+                document.getElementById("valorTotal").innerText = `${data.valor_total_24h.toFixed(2)} MZN`;
+            } catch (err) {
+                console.error("Erro ao carregar acumulado:", err);
+            }
+        }
+
+        async function fazerDeposito() {
+            const telefone = document.getElementById("telefone").value;
+            if (!telefone) {
+                alert("Por favor, insira o seu número de telefone.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/depositar`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ telefone: telefone })
+                });
+
+                const data = await res.json();
+                document.getElementById("mensagem").innerText = data.mensagem || data.detail;
+                carregarAcumulado();
+            } catch (err) {
+                document.getElementById("mensagem").innerText = "Erro ao processar depósito. Tente novamente.";
+            }
+        }
+
+        carregarAcumulado();
+        setInterval(carregarAcumulado, 5000);
+    </script>
+</body>
+</html>fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import sqlite3
+import uvicorn
+
+app = FastAPI(title="Plataforma Solidária API")
+
+# Permite que o Front-end faça chamadas para esta API de qualquer origem (CORS)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Configuração do banco de dados SQLite simples (Persistência em arquivo)
+DB_FILE = "solidaria.db"
+
+def init_db():
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS depositos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            telefone TEXT NOT NULL,
+            valor REAL NOT NULL,
+            data_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+init_db()
+
+class DepositoRequest(BaseModel):
+    telefone: str
+
+@app.get("/api/acumulado")
+def obter_acumulado():
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+    # Soma os depósitos realizados nas últimas 24 horas
+    cursor.execute("""
+        SELECT COALESCE(SUM(valor), 0.0) 
+        FROM depositos 
+        WHERE data_hora >= datetime('now', '-1 day')
+    """)
+    total = cursor.fetchone()[0]
+    conn.close()
+    return {"valor_total_24h": float(total)}
+
+@app.post("/api/depositar")
+def fazer_deposito(payload: DepositoRequest):
+    if not payload.telefone or len(payload.telefone) < 8:
+        raise HTTPException(status_code=400, detail="Número de telefone inválido.")
+    
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+    # Registra o depósito fixo de 1 MZN
+    cursor.execute("INSERT INTO depositos (telefone, valor) VALUES (?, ?)", (payload.telefone, 1.0))
+    conn.commit()
+    conn.close()
+    
+    return {"mensagem": f"Solicitação de 1 MZN enviada para {payload.telefone} via M-Pesa com sucesso!"}
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="0.0.0.0", port=8000)rma Solidária MZN</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background-color: #f4f4f9; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .total { font-size: 32px; color: #2e7d32; font-weight: bold; margin: 15px 0; }
+        input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; }
+        button { background: #2e7d32; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; width: 95%; }
+        button:hover { background: #1b5e20; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Fundo Diário Acumulado</h2>
+        <div class="total" id="valorTotal">0.00 MZN</div>
+        <p>Ajudando Moçambique com apenas 1 MZN diário!</p>
+        
+        <hr>
+
+        <h3>Participar Hoje</h3>
+        <input type="text" id="telefone" placeholder="Ex: +258841234567">
+        <button onclick="fazerDeposito()">Depositar 1 MZN via M-Pesa</button>
+
+        <p id="mensagem" style="margin-top: 15px;"></p>
+    </div>
+
+    <script>
+        // Substitua pelo seu endereço de API gerado na nuvem (ex: https://plataforma-api.onrender.com/api)
+        const API_URL = "https://SEU-SERVICO-NO-RENDER.onrender.com/api";
+
+        async function carregarAcumulado() {
+            try {
+                const res = await fetch(`${API_URL}/acumulado`);
+                const data = await res.json();
+                document.getElementById("valorTotal").innerText = `${data.valor_total_24h.toFixed(2)} MZN`;
+            } catch (err) {
+                console.error("Erro ao carregar acumulado:", err);
+            }
+        }
+
+        async function fazerDeposito() {
+            const telefone = document.getElementById("telefone").value;
+            if (!telefone) {
+                alert("Por favor, insira o seu número de telefone.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/depositar`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ telefone: telefone })
+                });
+
+                const data = await res.json();
+                document.getElementById("mensagem").innerText = data.mensagem || data.detail;
+                carregarAcumulado();
+            } catch (err) {
+                document.getElementById("mensagem").innerText = "Erro ao processar depósito. Tente novamente.";
+            }
+        }
+
+        carregarAcumulado();
+        setInterval(carregarAcumulado, 5000);
+    </script>
+</body>
+</html>
+Adicionando código da API e Front-end.
